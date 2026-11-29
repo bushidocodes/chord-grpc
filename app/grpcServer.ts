@@ -213,17 +213,35 @@ export function buildNodeServiceHandlers(
       },
       callback: UnaryCallback<{}>,
     ): void => {
+      // Complete the RPC once. A failed or thrown insert must not be followed
+      // by an "end" ack, or the sender drops keys that were not stored (#274).
+      let settled = false;
+      const finish = (err: ErrLike) => {
+        if (settled) return;
+        settled = true;
+        callback(err, {});
+      };
       call.on("data", (user: any) => {
-        const err = service.insertUser({ user, edit: false });
-        if (err) {
+        if (settled) return;
+        try {
+          const err = service.insertUser({ user, edit: false });
+          if (err) {
+            service.logger.warn(
+              { err, userId: user.id },
+              "bulkInsertUsersRemoteHelper: insertUser failed",
+            );
+            finish(err);
+          }
+        } catch (err) {
           service.logger.warn(
-            { err, userId: user.id },
+            { err, userId: user?.id },
             "bulkInsertUsersRemoteHelper: insertUser failed",
           );
+          finish(err as ErrLike);
         }
       });
-      call.on("end", () => callback(null, {}));
-      call.on("error", (err: unknown) => callback(err as ErrLike, {}));
+      call.on("end", () => finish(null));
+      call.on("error", (err: unknown) => finish(err as ErrLike));
     },
 
     getUserIds: (call: {

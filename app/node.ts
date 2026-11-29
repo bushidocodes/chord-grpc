@@ -111,12 +111,14 @@ async function main() {
   // Migrate keys on shutdown, but never hang forever: destructor() makes
   // deadline-less gRPC calls to peers, so if a successor/predecessor is
   // unreachable it would block past docker's 10s SIGKILL window. Bound it with
-  // a timeout and force-exit regardless of outcome (issue #176).
+  // a timeout and exit anyway (issue #176). Exit non-zero when the key
+  // handoff did not succeed (issue #274).
   const SHUTDOWN_TIMEOUT_MS = config.shutdownTimeoutMs;
   const gracefulShutdown = async (signal: string) => {
     console.log(`\n\n${signal} caught`);
+    let migrated = false;
     try {
-      await withTimeout(
+      migrated = await withTimeout(
         userServiceNode.destructor(),
         SHUTDOWN_TIMEOUT_MS,
         "Graceful shutdown timed out",
@@ -125,7 +127,7 @@ async function main() {
       console.error("Shutdown error:", err);
     }
     console.log(`Exiting process ${process.pid}`);
-    process.exit(0);
+    process.exit(migrated ? 0 : 1);
   };
 
   // handle "ctrl + c" as a graceful exit
