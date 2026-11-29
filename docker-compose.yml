@@ -4,9 +4,11 @@ services:
       context: .
       dockerfile: NodeDockerfile
     ports:
-      - "8440:1337"
+      - "127.0.0.1:8440:1337"
     environment:
       - LOG_LEVEL=info
+    volumes:
+      - ./certs:/home/node/certs:ro
     # Run the node process directly (exec form) under an init, NOT via
     # `pnpm run devServer` (= `node --watch ./app/node.ts`). pnpm-as-PID-1 and
     # node --watch's child both swallow SIGTERM, so `docker stop` never reached
@@ -29,6 +31,8 @@ services:
       dockerfile: NodeDockerfile
     environment:
       - LOG_LEVEL=info
+    volumes:
+      - ./certs:/home/node/certs:ro
     # See node_primary: run the app directly under an init so SIGTERM reaches
     # the graceful-shutdown handler (#208).
     init: true
@@ -46,12 +50,13 @@ services:
       context: .
       dockerfile: WebDockerfile
     ports:
-      - "1337:1337"
+      - "127.0.0.1:1337:1337"
     depends_on:
       - node_primary
     volumes:
       - ./web:/home/node/web
       - /home/node/node_modules/
+      - ./certs:/home/node/certs:ro
     # Exec form, same as the nodes. A shell-form `pnpm run devWeb` leaves
     # pnpm as PID 1, so `docker stop` never delivers SIGTERM and waits for
     # SIGKILL (#277). Inside the network the node listens on 1337.

@@ -7,6 +7,7 @@ Dockerfile
 driver.sh
 data
 docs
+certs
 cleanData.js
 .vscode
 docs
