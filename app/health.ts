@@ -19,11 +19,6 @@ export type ServingStatus =
 // The empty service name denotes the health of the whole server, per the spec.
 export const OVERALL_HEALTH = "";
 
-// Canonical name in ssl_target_name_override — must match a SAN in
-// certs/server.crt. Mirrors TLS_TARGET_NAME in utils.ts (kept local to avoid
-// widening that module's export surface for one string).
-const TLS_TARGET_NAME = "chord-node";
-
 type HealthRequest = { service?: string };
 type HealthResponse = { status: ServingStatus };
 type WatchStream = grpc.ServerWritableStream<HealthRequest, HealthResponse>;
@@ -131,7 +126,7 @@ export function connectHealth({
     ? grpc.credentials.createSsl(tls.ca)
     : grpc.credentials.createInsecure();
   const channelOptions = tls
-    ? { "grpc.ssl_target_name_override": TLS_TARGET_NAME }
+    ? { "grpc.ssl_target_name_override": config.tlsTargetName }
     : {};
   const client = new healthProto.Health(key, credentials, channelOptions);
 
