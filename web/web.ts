@@ -140,7 +140,11 @@ class ChordCrawler {
         if (!this.#state[connectionString].userIds) {
           this.#state[connectionString].userIds = [];
         }
-        if (!this.#state[connectionString].id) {
+        // id 0 is a valid node id; only an unset field means "not recorded yet".
+        if (
+          this.#state[connectionString].id === undefined ||
+          this.#state[connectionString].id === null
+        ) {
           this.#state[connectionString].id = id;
         }
 

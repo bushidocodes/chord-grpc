@@ -125,7 +125,12 @@ export function buildNodeServiceHandlers(
       call: { request: any },
       callback: UnaryCallback<{}>,
     ): Promise<void> => {
-      callback(await service.insertReplicated(call.request), {});
+      try {
+        callback(await service.insertReplicated(call.request), {});
+      } catch (error) {
+        // An escaped rejection from an async handler ends the process (#275).
+        callback(error as ErrLike, {});
+      }
     },
 
     insertUserRemoteHelper: (
@@ -140,8 +145,13 @@ export function buildNodeServiceHandlers(
       call: { request: UserId__Output },
       callback: UnaryCallback<unknown>,
     ): Promise<void> => {
-      const { err, user } = await service.lookupReplicated(call.request.id);
-      callback(err, user);
+      try {
+        const { err, user } = await service.lookupReplicated(call.request.id);
+        callback(err, user);
+      } catch (error) {
+        // An escaped rejection from an async handler ends the process (#275).
+        callback(error as ErrLike, null);
+      }
     },
 
     lookupUserRemoteHelper: (
@@ -164,7 +174,12 @@ export function buildNodeServiceHandlers(
       call: { request: UserId__Output },
       callback: UnaryCallback<{}>,
     ): Promise<void> => {
-      callback(await service.removeReplicated(call.request.id), {});
+      try {
+        callback(await service.removeReplicated(call.request.id), {});
+      } catch (error) {
+        // An escaped rejection from an async handler ends the process (#275).
+        callback(error as ErrLike, {});
+      }
     },
 
     removeUserRemoteHelper: (

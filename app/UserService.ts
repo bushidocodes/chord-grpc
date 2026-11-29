@@ -137,7 +137,9 @@ export class UserService extends ChordNode {
   // once, and a still half-applied remove is reported as an error (#238).
   // NOT_FOUND on a leg is not a failure — that hash location holds no copy,
   // which is the desired end state of a remove.
-  async removeReplicated(userId: number): Promise<UserOpError | null> {
+  async removeReplicated(
+    userId: number | null | undefined,
+  ): Promise<UserOpError | null> {
     const isNotFound = (err: any) =>
       Boolean(err) && err.code === grpc.status.NOT_FOUND;
     const isFailure = (err: any) => Boolean(err) && !isNotFound(err);
@@ -177,7 +179,7 @@ export class UserService extends ChordNode {
   }
 
   async removeWithHash(
-    userId: number,
+    userId: number | null | undefined,
     isPrimaryHash: boolean,
   ): Promise<UserOpError | null> {
     let successor: Node;
@@ -185,15 +187,17 @@ export class UserService extends ChordNode {
     let errorString: string | null = null;
     this.logger.info(`remove: Attempting to remove user ${userId}`);
 
-    //compute primary user ID from hash
-    if (userId && userId !== null) {
+    // 0 is a valid user id. Only a missing id is rejected, and it is returned
+    // as a status: throwing from this async path escapes the gRPC handler
+    // and can take down the process (#275).
+    if (userId !== undefined && userId !== null) {
       lookupKey = isPrimaryHash
         ? this.computeUserIdHashPrimary(userId)
         : this.computeUserIdHashSecondary(userId);
     } else {
       errorString = `remove: error computing hash of ${userId}.`;
       this.logger.error(errorString);
-      throw new RangeError(errorString);
+      return { code: grpc.status.INVALID_ARGUMENT, details: errorString };
     }
 
     try {
@@ -368,7 +372,7 @@ export class UserService extends ChordNode {
   // Looks up a User regardless of location in cluster, trying the primary
   // hash location first and falling back to the secondary replica.
   async lookupReplicated(
-    userId: number,
+    userId: number | null | undefined,
   ): Promise<{ err: UserOpError | null; user: unknown }> {
     this.logger.info(`lookup: Looking up user ${userId}`);
 
@@ -382,22 +386,27 @@ export class UserService extends ChordNode {
   }
 
   async lookupWithHash(
-    userId: number,
+    userId: number | null | undefined,
     isPrimaryHash: boolean,
   ): Promise<{ err: UserOpError | null; user: unknown }> {
     let lookupKey: number | null = null;
     let errorString: string | null = null;
     let successor: Node;
 
-    //compute primary user ID from hash
-    if (userId && userId !== null) {
+    // 0 is a valid user id. Only a missing id is rejected, and it is returned
+    // as a status: throwing from this async path escapes the gRPC handler
+    // and can take down the process (#275).
+    if (userId !== undefined && userId !== null) {
       lookupKey = isPrimaryHash
         ? this.computeUserIdHashPrimary(userId)
         : this.computeUserIdHashSecondary(userId);
     } else {
       errorString = `lookup: error computing hash of ${userId}.`;
       this.logger.error(errorString);
-      throw new RangeError(errorString);
+      return {
+        err: { code: grpc.status.INVALID_ARGUMENT, details: errorString },
+        user: null,
+      };
     }
 
     try {
