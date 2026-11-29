@@ -202,9 +202,16 @@ async function loadData() {
         frag.appendChild(el("div", "node-id", data.id));
         frag.appendChild(el("div", "node-host", `${data.host}:${data.port}`));
 
-        // Predecessor
+        // Predecessor. id 0 is a valid ring position; a missing host or port
+        // is "no predecessor" (NULL_NODE and its proto3 form {id:0,host:"",port:0}).
         frag.appendChild(el("div", "section-title", "Predecessor"));
-        if (data.predecessor && data.predecessor.id) {
+        if (
+          data.predecessor &&
+          data.predecessor.id !== undefined &&
+          data.predecessor.id !== null &&
+          data.predecessor.host &&
+          data.predecessor.port
+        ) {
           const row = el("div", "detail-row");
           row.appendChild(el("span", "detail-key", data.predecessor.id));
           row.appendChild(

@@ -34,6 +34,9 @@ interface FingerTableEntry {
  */
 export abstract class ChordNode {
   id: number;
+  // An omitted id is derived from host:port in joinCluster. 0 is a valid id,
+  // so "not provided" cannot be expressed as a falsy id (#275).
+  idProvided = false;
   host: string;
   port: number;
   logger: pino.Logger;
@@ -91,6 +94,9 @@ export abstract class ChordNode {
         "ChordNode constructor did not receive host or port as expected",
       );
     }
+    this.idProvided = id !== undefined && id !== null;
+    // Placeholder until joinCluster hashes host:port when no id was given.
+    // `??` keeps an explicit 0.
     this.id = id ?? 0;
     this.host = host;
     this.port = port;
@@ -316,8 +322,9 @@ export abstract class ChordNode {
     if (!knownNode.host) knownNode.host = this.host;
     if (!knownNode.port) knownNode.port = this.port;
 
-    // Generate the ID for this node from the host connection strings if not already forced by user
-    if (!this.id) {
+    // Generate the ID for this node from the host connection strings if not
+    // already forced by the user. 0 is a valid id (#275).
+    if (!this.idProvided) {
       this.id = computeHostPortHash(this.host, this.port);
     }
 

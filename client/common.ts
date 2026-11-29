@@ -139,7 +139,7 @@ export class Client {
   }
 
   async lookup(args: { id?: number }) {
-    if (!args.id) {
+    if (args.id === undefined || args.id === null || Number.isNaN(args.id)) {
       console.log("lookup requires an ID");
       process.exit();
     }
@@ -157,7 +157,7 @@ export class Client {
   async insert(args: InsertArgs) {
     // Guard `id` at runtime even though the type marks it required for
     // programmatic callers — the CLI passes parsed-but-untyped args here.
-    if (!args.id) {
+    if (args.id === undefined || args.id === null || Number.isNaN(args.id)) {
       console.log("id is a mandatory field!");
       console.log("node client insert --id=42424242");
       console.log(
@@ -209,7 +209,7 @@ export class Client {
     // passes parsed-but-untyped args here; `EditArgs` enforces them for typed
     // callers. A no-field edit would otherwise overwrite the user with a
     // bare { id }, wiping every other field server-side.
-    if (!args.id) {
+    if (args.id === undefined || args.id === null || Number.isNaN(args.id)) {
       console.log("id is a mandatory field!");
       console.log(
         'node client edit --id=42424242 --displayName="Sean McBride"',
@@ -276,7 +276,7 @@ export class Client {
     let inserted = 0;
     let duplicates = 0;
     for (const user of users) {
-      if (!user.id) {
+      if (user.id === undefined || user.id === null || Number.isNaN(user.id)) {
         console.warn("bulkInsert: skipping a record with no id");
         continue;
       }
@@ -308,7 +308,7 @@ export class Client {
   }
 
   async remove(args: { id?: number }) {
-    if (!args.id) {
+    if (args.id === undefined || args.id === null || Number.isNaN(args.id)) {
       console.log("remove requires an ID");
       process.exit();
     }
