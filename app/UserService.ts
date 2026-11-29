@@ -437,9 +437,9 @@ export class UserService extends ChordNode {
     }
   }
 
-  async migrateKeysBeforeDeparture() {
+  async migrateKeysBeforeDeparture(successor: Node) {
     try {
-      await this.migrateUsersToSuccessor();
+      await this.migrateUsersToSuccessor(successor);
       return true;
     } catch (error) {
       this.logger.error(
@@ -485,20 +485,19 @@ export class UserService extends ChordNode {
     );
     await this.userTransport.bulkInsertUsers(this.predecessor, users);
 
+    // Drop source buckets only after the predecessor acks the batch (#274).
     for (const hashedKey of keysToMigrate) {
       delete this.userMap[hashedKey];
     }
   }
 
-  async migrateUsersToSuccessor() {
+  async migrateUsersToSuccessor(successor: Node) {
     if (this.userMapIsEmpty()) return;
 
     const users = Object.values(this.userMap).flat();
-    await this.userTransport.bulkInsertUsers(
-      this.fingerTable[0].successor,
-      users,
-    );
+    await this.userTransport.bulkInsertUsers(successor, users);
 
+    // Drop local copies only after the successor acks the batch (#274).
     this.userMap = {};
   }
 

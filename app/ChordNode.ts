@@ -280,7 +280,11 @@ export abstract class ChordNode {
     );
   }
 
-  /** Replace this node's predecessor pointer (peer-initiated). */
+  /**
+   * Replace this node's predecessor pointer (peer-initiated). Unusable
+   * candidates — including a wire-mangled NULL_NODE — are ignored, matching
+   * adoptSuccessor (#274).
+   */
   adoptPredecessor(candidate: Node) {
     this.logger.debug(
       {
@@ -290,7 +294,9 @@ export abstract class ChordNode {
       },
       "adoptPredecessor",
     );
-    this.predecessor = candidate;
+    if (!isNullNode(candidate)) {
+      this.predecessor = candidate;
+    }
   }
 
   /**
@@ -850,9 +856,10 @@ export abstract class ChordNode {
   }
 
   /**
-   * Remove node from the chord gracefully by migrating keys to the remaining nodes.
+   * Remove node from the chord gracefully by migrating keys to a live peer.
+   * @returns false when no live peer could be reached or the transfer failed.
    */
-  async destructor() {
+  async destructor(): Promise<boolean> {
     // Advertise NOT_SERVING up front so health probes and live Watch streams
     // see the node leaving before key migration / peer notification begins
     // (issue #97).
@@ -891,7 +898,9 @@ export abstract class ChordNode {
       if (this.fingerTable[i].successor.id == null) {
         successorSeemsOK = false;
         successor = NULL_NODE;
-      } else if (this.iAmMyOwnSuccessor()) {
+      } else if (this.iAmTheNode(this.fingerTable[i].successor)) {
+        // iAmMyOwnSuccessor() is finger 0 only, so a self finger 0 used to
+        // hide every later finger (#274).
         successorSeemsOK = false;
         successor = NULL_NODE;
       } else {
@@ -922,11 +931,11 @@ export abstract class ChordNode {
       }
       successor = this.predecessor;
     }
-    // migrate keys
+    // Hand keys to the peer selected above, not fingerTable[0] (#274).
     let migrationError = null;
     if (successorSeemsOK) {
       try {
-        migrationSeemsOK = await this.migrateKeysBeforeDeparture();
+        migrationSeemsOK = await this.migrateKeysBeforeDeparture(successor);
       } catch (err) {
         migrationSeemsOK = false;
         migrationError = err;
@@ -936,8 +945,14 @@ export abstract class ChordNode {
         );
       }
     }
+    // A null predecessor is normal right after a lazy join. Notifying with it
+    // delivers proto3 {id: 0, host: "", port: 0} (#274).
+    const canNotifyPeers =
+      successorSeemsOK &&
+      !isNullNode(successor) &&
+      !isNullNode(this.predecessor);
     // notify predecessor
-    if (successorSeemsOK) {
+    if (canNotifyPeers) {
       try {
         await this.transport.setSuccessor(this.predecessor, successor);
       } catch (err) {
@@ -948,7 +963,7 @@ export abstract class ChordNode {
       }
     }
     // notify successor
-    if (successorSeemsOK) {
+    if (canNotifyPeers) {
       try {
         await this.transport.setPredecessor(successor, this.predecessor);
       } catch (err) {
@@ -988,7 +1003,8 @@ export abstract class ChordNode {
     this.logger.info(
       `Node {${this.id}} at "${this.host}:${this.port}" is exiting the chord.`,
     );
-    if (successorSeemsOK && migrationSeemsOK) {
+    const handedOff = successorSeemsOK && migrationSeemsOK;
+    if (handedOff) {
       this.logger.info(`Keys are migrating to node {${successor.id}}.`);
     } else if (!successorSeemsOK) {
       this.logger.warn(
@@ -1000,8 +1016,9 @@ export abstract class ChordNode {
         `Keys are not migrating because the migration failed.`,
       );
     }
+    return handedOff;
   }
 
   abstract migrateKeysAfterJoining(): Promise<void>;
-  abstract migrateKeysBeforeDeparture(): Promise<boolean>;
+  abstract migrateKeysBeforeDeparture(successor: Node): Promise<boolean>;
 }

@@ -133,7 +133,13 @@ export class InMemoryNetwork {
       async bulkInsertUsers(peer: Node, users: unknown[]): Promise<void> {
         const target = net.reach(peer);
         for (const user of users) {
-          target.insertUser({ user: structuredClone(user), edit: false });
+          // Same contract as the gRPC handler: one failed insert fails the
+          // batch, so the sender keeps its source keys (#274).
+          const err = target.insertUser({
+            user: structuredClone(user),
+            edit: false,
+          });
+          if (err) throw err;
         }
       },
     };
