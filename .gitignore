@@ -6,3 +6,10 @@ web/public/vendor/
 # Generate them with `npm run gen-certs` (scripts/gen-certs.sh). Without them
 # the cluster falls back to insecure transport.
 certs/
+
+# Full Stack Exchange dumps are local fixtures (#278). Save the Users XML
+# (see the README license note) as data/users.xml, then run
+# `pnpm run cleanData` (data/cleanData.ts). That writes data/users.json.
+# data/tinyUsers.json is the committed sample.
+data/users.json
+data/users.xml

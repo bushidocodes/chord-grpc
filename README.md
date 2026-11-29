@@ -84,6 +84,6 @@ misbehaving at runtime.
 
 ## License
 
-The Stack Exchange Network data used in this licensed was released under the [cc-by-sa 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/). It was downloaded from [archive.org](https://archive.org/details/stackexchange) as XML data, and subsequently converted to JSON. The derived Users.json file is thus also released under the [cc-by-sa 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/) with identical conditions.
+The Stack Exchange Network data used in this licensed was released under the [cc-by-sa 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/). It was downloaded from [archive.org](https://archive.org/details/stackexchange) as XML data, and subsequently converted to JSON. The derived Users.json file is thus also released under the [cc-by-sa 4.0 license](https://creativecommons.org/licenses/by-sa/4.0/) with identical conditions. The full dump (`data/users.xml` and the derived `data/users.json`) is a local fixture produced by `pnpm run cleanData` and is not committed. `data/tinyUsers.json` is the checked-in sample, under the same license.
 
 The remainder of the application logic is licensed under under the terms of the MIT license.

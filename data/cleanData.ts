@@ -19,7 +19,13 @@ interface XMLGeneratedPerson {
   AccountId: string;
 }
 
-// Quick and dirty script to convert the StackOverflow data from XML to JSON
+// Convert a local Stack Exchange users.xml dump into JSON (#278).
+//
+// data/users.xml and data/users.json are gitignored local fixtures.
+// Save the Stack Exchange Users XML (see the README license note) as
+// data/users.xml, then run `pnpm run cleanData`. This writes
+// data/users.json (the full dump) and data/tinyUsers.json (the first
+// 100 users; the sample that is committed).
 const parser = new XMLParser({
   ignoreAttributes: false,
   attributeNamePrefix: "",

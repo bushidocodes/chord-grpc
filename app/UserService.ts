@@ -26,7 +26,7 @@ interface User {
   reputation: number;
   creationDate: string;
   displayName: string;
-  lastAccessData: string;
+  lastAccessDate: string;
   websiteUrl: string;
   location: string;
   aboutMe: string;

@@ -21,7 +21,9 @@ pnpm run client -- remove --port 8440 --id 5
 To insert a subset of StackOverflow Users
 pnpm run client -- bulkInsert --path ./data/tinyUsers.json
 
-To insert all StackOverflow users
+To insert all StackOverflow users, place the Users XML at data/users.xml
+and generate the JSON (neither file is committed; see data/cleanData.ts):
+pnpm run cleanData
 pnpm run client -- bulkInsert --path ./data/users.json
 
 # Manual with Docker
