@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Chord-gRPC is a peer-to-peer distributed hash table (DHT) implementing the Chord algorithm. Built with TypeScript 5 / Node.js (tested on 14–24) and `@grpc/grpc-js` for inter-node communication. Includes a web UI for network visualization and a CLI client for data operations. The application layer implements a "Stack Exchange User Service" storing Stack Overflow user profiles. Docker containers use Node 24.
+Chord-gRPC is a peer-to-peer distributed hash table (DHT) implementing the Chord algorithm. Built with TypeScript 7 / Node.js 24 (`engines.node` is `>=24`; pnpm is the package manager) and `@grpc/grpc-js` for inter-node communication. Includes a web UI for network visualization and a CLI client for data operations. The application layer implements a "Stack Exchange User Service" storing Stack Overflow user profiles. Docker containers use Node 24.
 
 ## Commands
 
@@ -28,34 +28,34 @@ back to insecure transport, so the cluster still runs without certs.
 
 ```bash
 # Start primary node
-npm run devServer -- --port 8440
+pnpm run devServer -- --port 8440
 
 # Start web UI (connects to primary)
-npm run devWeb -- --port 8440 --webPort 1337
+pnpm run devWeb -- --port 8440 --webPort 1337
 
 # Start additional nodes (join via knownPort)
-npm run devServer -- --port 8441 --knownPort 8440
+pnpm run devServer -- --port 8441 --knownPort 8440
 
 # Debug with inspector
-npm run debugPrimary    # port 8440, inspect on 9229
-npm run debugSecondary  # port 8441, inspect on 9230
+pnpm run debugPrimary    # port 8440, inspect on 9229
+pnpm run debugSecondary  # port 8441, inspect on 9230
 ```
 
 ### Client operations
 
 ```bash
-npm run client -- insert --port 8440 --id 2
-npm run client -- lookup --port 8440 --id 2
-npm run client -- edit --port 8440 --id 5 --displayName "Name" --reputation 99
-npm run client -- remove --port 8440 --id 5
-npm run client -- bulkInsert --path ./data/tinyUsers.json
-npm run client -- summary --port 8440   # node identity + health status
-npm run client -- health --port 8440    # standard gRPC health check (exits non-zero if not SERVING)
+pnpm run client -- insert --port 8440 --id 2
+pnpm run client -- lookup --port 8440 --id 2
+pnpm run client -- edit --port 8440 --id 5 --displayName "Name" --reputation 99
+pnpm run client -- remove --port 8440 --id 5
+pnpm run client -- bulkInsert --path ./data/tinyUsers.json
+pnpm run client -- summary --port 8440   # node identity + health status
+pnpm run client -- health --port 8440    # standard gRPC health check (exits non-zero if not SERVING)
 
 # Ring topology inspection (useful for debugging ring formation / stale routing)
-npm run client -- fingerTable --port 8440   # print all finger table entries
-npm run client -- predecessor --port 8440   # print predecessor node
-npm run client -- successor --port 8440     # print successor node
+pnpm run client -- fingerTable --port 8440   # print all finger table entries
+pnpm run client -- predecessor --port 8440   # print predecessor node
+pnpm run client -- successor --port 8440     # print successor node
 ```
 
 ### Logging
@@ -63,20 +63,20 @@ npm run client -- successor --port 8440     # print successor node
 Nodes use [pino](https://github.com/pinojs/pino) for structured JSON logging. Set `LOG_LEVEL` to control verbosity:
 
 ```bash
-LOG_LEVEL=debug npm run devServer -- --port 8440   # verbose Chord protocol tracing
-LOG_LEVEL=info  npm run devServer -- --port 8440   # default: operations only
-LOG_LEVEL=warn  npm run devServer -- --port 8440   # warnings and errors only
+LOG_LEVEL=debug pnpm run devServer -- --port 8440   # verbose Chord protocol tracing
+LOG_LEVEL=info  pnpm run devServer -- --port 8440   # default: operations only
+LOG_LEVEL=warn  pnpm run devServer -- --port 8440   # warnings and errors only
 ```
 
 For human-readable output during development, pipe through `pino-pretty`:
 
 ```bash
-LOG_LEVEL=debug npm run devServer -- --port 8440 | npx pino-pretty
+LOG_LEVEL=debug pnpm run devServer -- --port 8440 | pnpm dlx pino-pretty
 ```
 
-### No test suite exists
+### Tests
 
-The `npm test` script is a placeholder that exits with an error.
+`pnpm test` runs the suite in `test/` with `node --test`. CI runs that suite, plus `pnpm typecheck`, format check, and lint. There is no separate compile step: Node 24 runs the TypeScript directly.
 
 ## Architecture
 
@@ -84,7 +84,7 @@ The `npm test` script is a placeholder that exits with an error.
 
 1. **Chord Nodes** (`app/`) — Each node is a gRPC server running the Chord protocol. `ChordNode.ts` implements the core algorithm (finger tables, successor/predecessor management, stabilization). `UserService.ts` extends ChordNode with application-level user data storage using dual-hashing for replication.
 
-2. **Web Crawler/UI** (`web/`) — Express server that implements a "Chord Crawler" algorithm, walking the successor chain via gRPC streaming to build an in-memory representation of the overlay network. Serves a D3.js visualization at `/data`.
+2. **Web Crawler/UI** (`web/`) — Express server that implements a "Chord Crawler" algorithm, walking the successor chain via gRPC streaming to build an in-memory representation of the overlay network. Serves a vis-network visualization; `GET /data` returns the crawler's JSON snapshot.
 
 3. **CLI Client** (`client/`) — Standalone gRPC client for CRUD operations on user data.
 

@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { connectHealth } from "../app/health.ts";
-import { connect } from "../app/utils.ts";
+import { closeAllClients, connect } from "../app/utils.ts";
 
 // Fields a caller may set on insert or change on edit. The server defaults any
 // omitted field on insert and leaves it untouched on a partial edit.
@@ -144,14 +144,16 @@ export class Client {
       process.exit();
     }
 
-    await this.client.lookup({ id: args.id }, (err: any, user: any) => {
-      if (err) {
-        console.error(`User with userId ${args.id} not found`);
-        console.error(err);
-      } else {
-        console.log("User found: ", user);
-      }
-    });
+    // Promise form. A callback makes the promisified client return the raw
+    // call instead of a promise, so `await` used to settle before the RPC
+    // and a following close() cancelled it (#277).
+    try {
+      const user = await this.client.lookup({ id: args.id });
+      console.log("User found: ", user);
+    } catch (err) {
+      console.error(`User with userId ${args.id} not found`);
+      console.error(err);
+    }
   }
 
   async insert(args: InsertArgs) {
@@ -314,13 +316,19 @@ export class Client {
     }
     console.log("Beginning client-side remove: ", args.id);
 
-    await this.client.remove({ id: args.id }, (err: any, _: any) => {
-      if (err) {
-        console.error("User not deleted");
-        console.error(err);
-      } else {
-        console.log("User deleted");
-      }
-    });
+    try {
+      await this.client.remove({ id: args.id });
+      console.log("User deleted");
+    } catch (err) {
+      console.error("User not deleted");
+      console.error(err);
+    }
+  }
+
+  // Chord channels live in the shared cache; the health channel does not.
+  // Either one left open keeps the process from exiting after the command.
+  close() {
+    this.healthClient.close();
+    closeAllClients();
   }
 }

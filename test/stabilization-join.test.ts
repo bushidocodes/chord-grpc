@@ -48,8 +48,8 @@ test("a second node joins via stabilization and a two-node ring converges", asyn
   (nodeB as any).logger = noopLogger;
 
   try {
-    nodeA.serve();
-    nodeB.serve();
+    await nodeA.serve();
+    await nodeB.serve();
 
     // A starts a new ring; B joins through A.
     await nodeA.joinCluster({ id: null, host: "localhost", port: PORT_A });

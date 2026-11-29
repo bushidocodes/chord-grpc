@@ -7,7 +7,7 @@ Processes
 
 - Our system is mostly multiprocess
 - Each process is sandboxed in a container
-- Each process uses Node.js multi-threading to offload SHA-1 hashing
+- Each process hashes with synchronous SHA-1 on the main thread (`sha1()` in `app/utils.ts`, Node `crypto`)
 
 Communication
 
@@ -17,7 +17,7 @@ Communication
 Network
 
 - Our system depends on an orchestration system for networking
-- We have implemented this for Docker Compose and Azure
+- We have implemented this for Docker Compose
 
 Naming
 

@@ -95,10 +95,22 @@ export class HealthImplementation {
     };
 }
 
+export type HealthClient = {
+  check: (service?: string) => Promise<{ status: ServingStatus }>;
+  // Drops this channel. It is not in the chord client cache, so
+  // closeAllClients() does not release it, and the CLI has to (#277).
+  close: () => void;
+};
+
+// One health channel per host:port, same idea as connect()'s channel cache.
+// The CLI opens one and must close it or the process can outlive the command.
+const healthChannelCache = new Map<string, HealthClient>();
+
 /**
  * Builds a Health client for one node with a promisified Check. Mirrors
- * connect() in utils.ts: TLS when certs/ca.crt exists, insecure otherwise.
- * Used by the CLI client's `health`/`summary` commands.
+ * connect() in utils.ts: TLS when certs/ca.crt exists, insecure otherwise,
+ * and one cached channel per host:port. Used by the CLI client's
+ * `health`/`summary` commands. Call close() when the process is done.
  */
 export function connectHealth({
   host,
@@ -106,9 +118,13 @@ export function connectHealth({
 }: {
   host: string | null;
   port: number | null;
-}) {
+}): HealthClient {
   if (!host || !port)
     throw new Error(`Cannot connect: null node (host=${host}, port=${port})`);
+
+  const key = `${host}:${port}`;
+  const cached = healthChannelCache.get(key);
+  if (cached) return cached;
 
   const tls = loadTlsCredentials();
   const credentials = tls
@@ -117,16 +133,11 @@ export function connectHealth({
   const channelOptions = tls
     ? { "grpc.ssl_target_name_override": TLS_TARGET_NAME }
     : {};
-  const client = new healthProto.Health(
-    `${host}:${port}`,
-    credentials,
-    channelOptions,
-  );
+  const client = new healthProto.Health(key, credentials, channelOptions);
 
-  return {
-    check: (
-      service: string = OVERALL_HEALTH,
-    ): Promise<{ status: ServingStatus }> =>
+  let closed = false;
+  const wrapper: HealthClient = {
+    check: (service: string = OVERALL_HEALTH) =>
       new Promise((resolve, reject) => {
         // Deadline so a wedged node fails the probe instead of hanging it (#235).
         client.Check(
@@ -138,5 +149,15 @@ export function connectHealth({
           },
         );
       }),
+    close: () => {
+      if (closed) return;
+      closed = true;
+      // A second close() is a no-op, so it cannot drop a channel that was
+      // opened for this address after the first close.
+      healthChannelCache.delete(key);
+      client.close();
+    },
   };
+  healthChannelCache.set(key, wrapper);
+  return wrapper;
 }

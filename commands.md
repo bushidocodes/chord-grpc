@@ -1,39 +1,40 @@
 # Manual without Docker
 
-npm run devServer -- --port 8440
-npm run devWeb -- --port 8440 --webPort 1337
+pnpm run devServer -- --port 8440
+pnpm run devWeb -- --port 8440 --webPort 1337
 
-npm run devServer -- --port 8441 --knownPort 8440
-npm run devServer -- --port 8444 --knownPort 8440
-npm run devServer -- --port 8446 --knownPort 8440
-npm run devServer -- --port 8448 --knownPort 8440
-npm run devServer -- --port 8450 --knownPort 8440
+pnpm run devServer -- --port 8441 --knownPort 8440
+pnpm run devServer -- --port 8444 --knownPort 8440
+pnpm run devServer -- --port 8446 --knownPort 8440
+pnpm run devServer -- --port 8448 --knownPort 8440
+pnpm run devServer -- --port 8450 --knownPort 8440
 
-npm run client -- insert --port 8440 --id 2
-npm run client -- lookup --port 8440 --id 2
-npm run client -- insert --port 8440 --id 5 --displayName "Alvaro is cool" --reputation 99 --aboutMe "I'm so cool I need no description"
-npm run client -- lookup --port 8440 --id 5
-npm run client -- edit --port 8440 --id 5 --displayName "Alvaro is cool" --reputation 1 --aboutMe "I'm not cool"
-npm run client -- lookup --port 8440 --id 5
-npm run client -- remove --port 8440 --id 2
-npm run client -- remove --port 8440 --id 5
+pnpm run client -- insert --port 8440 --id 2
+pnpm run client -- lookup --port 8440 --id 2
+pnpm run client -- insert --port 8440 --id 5 --displayName "Alvaro is cool" --reputation 99 --aboutMe "I'm so cool I need no description"
+pnpm run client -- lookup --port 8440 --id 5
+pnpm run client -- edit --port 8440 --id 5 --displayName "Alvaro is cool" --reputation 1 --aboutMe "I'm not cool"
+pnpm run client -- lookup --port 8440 --id 5
+pnpm run client -- remove --port 8440 --id 2
+pnpm run client -- remove --port 8440 --id 5
 
 To insert a subset of StackOverflow Users
-npm run client -- bulkInsert --path ./data/tinyUsers.json
+pnpm run client -- bulkInsert --path ./data/tinyUsers.json
 
 To insert all StackOverflow users
-npm run client -- bulkInsert --path ./data/users.json
+pnpm run client -- bulkInsert --path ./data/users.json
 
 # Manual with Docker
 
-I can't get the containers to communicate with each other. No idea about what IP or host name should be used
+`WebDockerfile` is the web UI. `ClientDockerfile` is the CLI. Containers on a shared network reach each other by name; the node listens on 1337 inside that network.
 
 docker build -t bushidocodes/chord -f ./NodeDockerfile .
-docker build -t bushidocodes/chordweb -f ./ClientDockerfile .
+docker build -t bushidocodes/chordweb -f ./WebDockerfile .
 
-docker run -p 8440:1337 -it --init bushidocodes/chord --knownHost host.docker.internal --knownPort 8440
-docker run -p 8441:1337 -it --init bushidocodes/chord --knownHost host.docker.internal --knownPort 8440
-docker run -p 1337:1337 -it --init bushidocodes/chordweb crawl --host host.docker.internal --port 8440 --webPort 1337
+docker network create chord
+docker run -d --name node_primary --network chord -p 8440:1337 --init bushidocodes/chord --host node_primary --knownHost node_primary --knownPort 1337
+docker run -d --name node_secondary --network chord --init bushidocodes/chord --knownHost node_primary --knownPort 1337
+docker run -d --name chordweb --network chord -p 1337:1337 --init bushidocodes/chordweb --host node_primary --port 1337 --webPort 1337
 
 # Automatic with Docker
 

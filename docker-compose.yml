@@ -52,4 +52,15 @@ services:
     volumes:
       - ./web:/home/node/web
       - /home/node/node_modules/
-    command: "pnpm run devWeb --host node_primary --port 1337 --webPort 1337"
+    # Exec form, same as the nodes. A shell-form `pnpm run devWeb` leaves
+    # pnpm as PID 1, so `docker stop` never delivers SIGTERM and waits for
+    # SIGKILL (#277). Inside the network the node listens on 1337.
+    command:
+      - node
+      - ./web/web.ts
+      - --host
+      - node_primary
+      - --port
+      - "1337"
+      - --webPort
+      - "1337"
