@@ -4,16 +4,16 @@
 
 This project is an implementation of a p2p distributed hash table using the Chord algorithm by Ion Stoica, Robert Morris, David Karger, Kaashoek, and Hari Balakrishnan. It uses Node.js to implement the nodes, and gRPC as the method of inter-node communiation.
 
-The client script:
+Two programs sit on top of the DHT:
 
-- runs a crawler that walks the Chord successor chain to build an in-memory representaiton of the state of the overlay network
-- serves a simple web UI that visualizes the overlay network
+- The CLI (`client/`) is a Stack Exchange user service: insert, lookup, edit, and remove user profiles, and bulk-load the sample Stack Overflow data.
+- The web UI (`web/`) crawls the successor chain and visualizes the overlay network. It does not add or remove nodes; scale the cluster with Docker Compose.
 
-In the future, the project will implement a "Stack Exchange Computer Science User Service" on top of this DHT, complete with a simple web app to demonstrate transparency and real-work use of a DHT. It will also enhance the admin pain to add controls to dynamically add and remove nodes from the Chord.
+Node.js 24 is required (`engines.node` is `>=24`). The package manager is pnpm.
 
 ## To Run
 
-We assume that you have Node.js, Docker, and Docker-Compose installed. You can confirm this with `node -v`, `docker -v`, and `docker-compose -v`.
+We assume that you have Node.js 24, Docker, and Docker Compose installed. You can confirm this with `node -v`, `docker -v`, and `docker-compose -v`.
 
 This project uses **pnpm** (declared via `"packageManager"` in `package.json`, with a `pnpm-lock.yaml` lockfile; CI and the Docker images use it too). Install it with Corepack, which ships with Node — `corepack enable` — or directly with `npm install -g pnpm`. Using `npm install` here bypasses the lockfile and can resolve different dependency versions.
 

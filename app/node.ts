@@ -80,7 +80,9 @@ async function main() {
       host: values.host,
       port,
     });
-    userServiceNode.serve();
+    // The port has to be bound before join. joinCluster tells the ring
+    // about this node, and a peer that dials us first will fail (#277).
+    await userServiceNode.serve();
     const knownNode = {
       id: null,
       host: knownNodeHost,

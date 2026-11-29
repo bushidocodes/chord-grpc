@@ -20,6 +20,9 @@ importers:
       pino:
         specifier: ^10.4.0
         version: 10.4.0
+      vis-network:
+        specifier: ^10.1.5
+        version: 10.1.5(@egjs/hammerjs@2.0.17)(component-emitter@2.0.0)(keycharm@0.4.0)(uuid@14.0.0)(vis-data@8.0.4(uuid@14.0.0)(vis-util@6.0.0(@egjs/hammerjs@2.0.17)(component-emitter@2.0.0)))(vis-util@6.0.0(@egjs/hammerjs@2.0.17)(component-emitter@2.0.0))
     devDependencies:
       '@biomejs/biome':
         specifier: ^2.6.8
@@ -39,9 +42,6 @@ importers:
       typescript:
         specifier: ^7.0.2
         version: 7.0.2
-      vis-network:
-        specifier: ^10.1.5
-        version: 10.1.5(@egjs/hammerjs@2.0.17)(component-emitter@2.0.0)(keycharm@0.4.0)(uuid@14.0.0)(vis-data@8.0.4(uuid@14.0.0)(vis-util@6.0.0(@egjs/hammerjs@2.0.17)(component-emitter@2.0.0)))(vis-util@6.0.0(@egjs/hammerjs@2.0.17)(component-emitter@2.0.0))
 
 packages:
 

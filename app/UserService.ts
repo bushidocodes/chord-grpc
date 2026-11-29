@@ -66,8 +66,11 @@ export class UserService extends ChordNode {
   }
 
   // Starts the gRPC Server (the inbound half of the transport adapter; the
-  // handlers themselves live in app/grpcServer.ts, #233)
-  serve() {
+  // handlers themselves live in app/grpcServer.ts, #233). The promise
+  // resolves in the bindAsync callback, once the port is actually listening.
+  // Callers must await it before joinCluster: joining announces this node,
+  // and peers that dial it before the bind fail (#277).
+  serve(): Promise<void> {
     const server = new grpc.Server();
     // Kept on the instance so destructor() can drain in-flight RPCs before
     // the process exits (issue #243).
@@ -89,15 +92,20 @@ export class UserService extends ChordNode {
         )
       : grpc.ServerCredentials.createInsecure();
 
-    // We assume that binding to 0.0.0.0 indeed makes us accessible at this.host
-    this.logger.info(
-      `Serving on ${this.host}:${this.port} (${tls ? "TLS" : "insecure"})`,
-    );
-    server.bindAsync(`0.0.0.0:${this.port}`, serverCredentials, (err) => {
-      if (err) {
-        this.logger.error({ err }, `Failed to bind server: ${err.message}`);
-        process.exit(1);
-      }
+    // We assume that binding to 0.0.0.0 indeed makes us accessible at this.host.
+    // Reject rather than exit: the entrypoint owns process lifecycle.
+    return new Promise((resolve, reject) => {
+      server.bindAsync(`0.0.0.0:${this.port}`, serverCredentials, (err) => {
+        if (err) {
+          this.logger.error({ err }, `Failed to bind server: ${err.message}`);
+          reject(err);
+          return;
+        }
+        this.logger.info(
+          `Serving on ${this.host}:${this.port} (${tls ? "TLS" : "insecure"})`,
+        );
+        resolve();
+      });
     });
   }
 
