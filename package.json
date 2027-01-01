@@ -36,7 +36,7 @@
     "@grpc/proto-loader": "^0.8.1",
     "express": "^5.3.0",
     "pino": "^10.4.0",
-    "vis-network": "^10.1.5"
+    "vis-network": "^10.3.7"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.9",
