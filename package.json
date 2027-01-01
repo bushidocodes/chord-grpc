@@ -39,11 +39,11 @@
     "vis-network": "^10.1.5"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.12",
     "@types/express": "^5.0.0",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "husky": "^9.0.0",
     "is-ci": "^4.1.0",
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   }
 }
